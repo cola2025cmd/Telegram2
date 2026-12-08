@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sleep Tracker</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: var(--tg-theme-bg-color, #121417);
+      --card: var(--tg-theme-secondary-bg-color, #1c2026);
+      --text: var(--tg-theme-text-color, #f1f5f9);
+      --hint: var(--tg-theme-hint-color, #94a3b8);
+      --accent: var(--tg-theme-button-color, #3b82f6);
+      --accent-text: var(--tg-theme-button-text-color, #ffffff);
+      --border: rgba(148, 163, 184, 0.18);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 16px;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+    h2, h3 { margin: 0 0 10px; font-size: 16px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .stat-box {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      text-align: center;
+    }
+    .stat-val { font-size: 18px; font-weight: 700; }
+    .stat-lbl { font-size: 11px; color: var(--hint); margin-top: 2px; }
+    label { display: block; font-size: 12px; color: var(--hint); margin-bottom: 4px; }
+    input, select, button {
+      width: 100%;
+      padding: 9px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+    }
+    .field { margin-bottom: 10px; }
+    button {
+      background: var(--accent);
+      color: var(--accent-text);
+      border: none;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .log-item {
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+    }
+    .log-item:last-child { border-bottom: none; }
+    .muted { color: var(--hint); font-size: 12px; }
+    .status { font-size: 12px; color: var(--hint); margin-top: 8px; min-height: 16px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>Аналітика сну</h2>
+    <div class="stats">
+      <div class="stat-box">
+        <div class="stat-val" id="avgDuration">—</div>
+        <div class="stat-lbl">Сер. тривалість</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-val" id="avgQuality">—</div>
+        <div class="stat-lbl">Сер. оцінка</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-val" id="wakeSpread">—</div>
+        <div class="stat-lbl">Розкид підйому</div>
+      </div>
+    </div>
+    <div id="tagAnalytics" class="muted" style="margin-top: 10px;"></div>
+  </div>
+
+  <div class="card">
+    <h2>Новий запис</h2>
+    <form id="sleepForm">
+      <div class="field">
+        <label for="sleepDate">Дата пробудження</label>
+        <input type="date" id="sleepDate" required />
+      </div>
+      <div class="grid-2 field">
+        <div>
+          <label for="bedtime">Відбій</label>
+          <input type="time" id="bedtime" value="23:30" required />
+        </div>
+        <div>
+          <label for="wakeup">Підйом</label>
+          <input type="time" id="wakeup" value="07:30" required />
+        </div>
+      </div>
+      <div class="grid-2 field">
+        <div>
+          <label for="quality">Оцінка (1–5)</label>
+          <select id="quality">
+            <option value="5">5 — відмінно</option>
+            <option value="4" selected>4 — добре</option>
+            <option value="3">3 — нормально</option>
+            <option value="2">2 — важко</option>
+            <option value="1">1 — дуже погано</option>
+          </select>
+        </div>
+        <div>
+          <label for="tags">Теги (через кому)</label>
+          <input type="text" id="tags" placeholder="екран, біг, кава" />
+        </div>
+      </div>
+      <button type="submit">Зберегти запис</button>
+      <div class="status" id="statusMsg"></div>
+    </form>
+  </div>
+
+  <div class="card">
+    <h3>Останні записи</h3>
+    <div id="logsList" class="muted">Завантаження...</div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = "https://aflzmuwipycupavbpjib.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_VKkiOGjkl3BYDr9EwFjB_A_lvcasw_J";
+
+    const tg = window.Telegram?.WebApp;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+    }
+
+    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const sleepDateInput = document.getElementById("sleepDate");
+    sleepDateInput.value = new Date().toISOString().slice(0, 10);
+
+    function timeToMinutes(hhmm) {
+      const [h, m] = hhmm.split(":").map(Number);
+      return h * 60 + m;
+    }
+
+    function calcDurationHours(bedtime, wakeup) {
+      let start = timeToMinutes(bedtime);
+      let end = timeToMinutes(wakeup);
+      if (end <= start) end += 24 * 60;
+      return Number(((end - start) / 60).toFixed(2));
+    }
+
+    function formatMinutesToTime(mins) {
+      const normalized = ((Math.round(mins) % 1440) + 1440) % 1440;
+      const h = String(Math.floor(normalized / 60)).padStart(2, "0");
+      const m = String(normalized % 60).padStart(2, "0");
+      return `${h}:${m}`;
+    }
+
+    function renderAnalytics(logs) {
+      if (!logs.length) {
+        document.getElementById("avgDuration").textContent = "—";
+        document.getElementById("avgQuality").textContent = "—";
+        document.getElementById("wakeSpread").textContent = "—";
+        document.getElementById("tagAnalytics").textContent = "Додай перший запис, щоб побачити аналітику.";
+        return;
+      }
+
+      const recent = logs.slice(0, 7);
+      const avgDur = recent.reduce((acc, r) => acc + Number(r.duration_hours), 0) / recent.length;
+      const rated = recent.filter(r => r.quality != null);
+      const avgQual = rated.length
+        ? rated.reduce((acc, r) => acc + Number(r.quality), 0) / rated.length
+        : null;
+
+      const wakeMins = recent.map(r => timeToMinutes(r.wakeup));
+      const minWake = Math.min(...wakeMins);
+      const maxWake = Math.max(...wakeMins);
+      const spreadMins = maxWake - minWake;
+
+      document.getElementById("avgDuration").textContent = `${avgDur.toFixed(1)} год`;
+      document.getElementById("avgQuality").textContent = avgQual ? `${avgQual.toFixed(1)}/5` : "—";
+      document.getElementById("wakeSpread").textContent = `${spreadMins} хв (${formatMinutesToTime(minWake)}–${formatMinutesToTime(maxWake)})`;
+
+      const tagMap = {};
+      for (const row of logs) {
+        if (!Array.isArray(row.tags) || row.quality == null) continue;
+        for (const rawTag of row.tags) {
+          const tag = rawTag.trim().toLowerCase();
+          if (!tag) continue;
+          if (!tagMap[tag]) tagMap[tag] = { sum: 0, count: 0 };
+          tagMap[tag].sum += Number(row.quality);
+          tagMap[tag].count += 1;
+        }
+      }
+
+      const tagParts = Object.entries(tagMap).map(
+        ([tag, info]) => `${tag}: ${(info.sum / info.count).toFixed(1)} (${info.count})`
+      );
+      document.getElementById("tagAnalytics").textContent = tagParts.length
+        ? `Сер. оцінка за тегами: ${tagParts.join(" · ")}`
+        : "Додай теги до записів, щоб бачити їхній вплив на оцінку сну.";
+    }
+
+    function renderLogs(logs) {
+      const container = document.getElementById("logsList");
+      if (!logs.length) {
+        container.textContent = "Записів поки немає.";
+        return;
+      }
+      container.innerHTML = logs.slice(0, 10).map(r => {
+        const tagsText = Array.isArray(r.tags) && r.tags.length ? ` · [${r.tags.join(", ")}]` : "";
+        return `
+          <div class="log-item">
+            <div><strong>${r.sleep_date}</strong> — ${r.duration_hours} год (${r.bedtime} → ${r.wakeup})</div>
+            <div class="muted">Оцінка: ${r.quality ?? "—"}/5${tagsText}</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function loadLogs() {
+      const { data, error } = await db
+        .from("sleep_logs")
+        .select("*")
+        .order("sleep_date", { ascending: false })
+        .order("id", { ascending: false });
+
+      if (error) {
+        document.getElementById("logsList").textContent = `Помилка завантаження: ${error.message}`;
+        return;
+      }
+      renderAnalytics(data || []);
+      renderLogs(data || []);
+    }
+
+    document.getElementById("sleepForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const statusEl = document.getElementById("statusMsg");
+      statusEl.textContent = "Збереження...";
+
+      const sleep_date = sleepDateInput.value;
+      const bedtime = document.getElementById("bedtime").value;
+      const wakeup = document.getElementById("wakeup").value;
+      const duration_hours = calcDurationHours(bedtime, wakeup);
+      const quality = Number(document.getElementById("quality").value);
+      const tags = document.getElementById("tags").value
+        .split(",")
+        .map(t => t.trim())
+        .filter(Boolean);
+
+      const { error } = await db
+        .from("sleep_logs")
+        .insert([{ sleep_date, bedtime, wakeup, duration_hours, quality, tags }]);
+
+      if (error) {
+        statusEl.textContent = `Помилка: ${error.message}`;
+        return;
+      }
+
+      document.getElementById("tags").value = "";
+      statusEl.textContent = `Збережено (${duration_hours} год)`;
+      await loadLogs();
+    });
+
+    loadLogs();
+  </script>
+</body>
+</html>
