@@ -8,21 +8,29 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
-      --bg: var(--tg-theme-bg-color, #121417);
-      --card: var(--tg-theme-secondary-bg-color, #1c2026);
-      --text: var(--tg-theme-text-color, #f1f5f9);
-      --hint: var(--tg-theme-hint-color, #94a3b8);
-      --accent: var(--tg-theme-button-color, #3b82f6);
-      --accent-text: var(--tg-theme-button-text-color, #ffffff);
-      --border: rgba(148, 163, 184, 0.18);
-      --danger: #ef4444;
+      color-scheme: dark;
+      --bg: #141218;
+      --card: #1b1822;
+      --card-2: #221e2b;
+      --text: #f4f1fa;
+      --hint: #9a93ad;
+      --gold: #FACC15;
+      --orange: #F97316;
+      --grad: linear-gradient(135deg, #FACC15 0%, #F97316 100%);
+      --on-grad: #1a1205;
+      --border: rgba(255, 255, 255, 0.08);
+      --glow: 0 0 12px rgba(250, 204, 21, 0.25);
+      --danger: #f87171;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
       padding: 16px;
       font-family: system-ui, -apple-system, sans-serif;
-      background: var(--bg);
+      background:
+        radial-gradient(ellipse at 50% -10%, rgba(249, 115, 22, 0.10), transparent 55%),
+        var(--bg);
+      background-attachment: fixed;
       color: var(--text);
     }
     .card {
@@ -39,10 +47,15 @@
       background: rgba(255,255,255,0.03);
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 10px;
+      padding: 10px 6px;
       text-align: center;
+      transition: box-shadow .3s, border-color .3s;
     }
-    .stat-val { font-size: 18px; font-weight: 700; }
+    .stat-box.glow {
+      border-color: rgba(250, 204, 21, 0.45);
+      box-shadow: var(--glow);
+    }
+    .stat-val { font-size: 17px; font-weight: 700; }
     .stat-lbl { font-size: 11px; color: var(--hint); margin-top: 2px; }
     label { display: block; font-size: 12px; color: var(--hint); margin-bottom: 4px; }
     input, select, textarea, button {
@@ -50,26 +63,94 @@
       padding: 9px 10px;
       border-radius: 10px;
       border: 1px solid var(--border);
-      background: var(--bg);
+      background: #14111b;
       color: var(--text);
       font-size: 14px;
       font-family: inherit;
     }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: rgba(250, 204, 21, 0.6);
+      box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.12);
+    }
     textarea { resize: vertical; min-height: 60px; }
     .field { margin-bottom: 10px; }
-    button {
-      background: var(--accent);
-      color: var(--accent-text);
+
+    /* Главная кнопка */
+    button.primary {
+      background: var(--grad);
+      color: var(--on-grad);
       border: none;
-      font-weight: 600;
+      font-weight: 700;
       cursor: pointer;
+      transition: box-shadow .2s, transform .1s;
+    }
+    button.primary:active {
+      transform: scale(0.99);
+      box-shadow: 0 0 18px rgba(250, 204, 21, 0.55);
     }
     button.secondary {
       background: transparent;
       color: var(--text);
       border: 1px solid var(--border);
       margin-top: 8px;
+      cursor: pointer;
     }
+
+    /* Вспышка при сохранении */
+    @keyframes flash {
+      0%   { box-shadow: 0 0 0 rgba(250, 204, 21, 0); border-color: var(--border); }
+      25%  { box-shadow: 0 0 22px rgba(250, 204, 21, 0.55); border-color: rgba(250, 204, 21, 0.8); }
+      100% { box-shadow: 0 0 0 rgba(250, 204, 21, 0); border-color: var(--border); }
+    }
+    .card.flash { animation: flash .8s ease-out; }
+
+    /* Шапка с аватаром d4.jpg */
+    .hero { display: flex; align-items: center; gap: 12px; }
+    .avatar-img {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      object-fit: cover;
+      flex: 0 0 52px;
+      border: 2px solid var(--gold);
+      box-shadow: var(--glow);
+    }
+    .hero-title { font-size: 20px; font-weight: 800; line-height: 1.1; }
+    .hero-title span {
+      background: var(--grad);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .hero-sub { font-size: 12px; color: var(--hint); margin-top: 4px; }
+    .zigzag { display: block; width: 100%; height: 12px; margin-top: 12px; opacity: .55; }
+
+    /* Картинка состояния Дзэницу (d1 / d2 / d3) */
+    .mood-banner {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 10px;
+      margin-bottom: 10px;
+    }
+    .mood-photo {
+      width: 64px;
+      height: 64px;
+      border-radius: 10px;
+      object-fit: cover;
+      flex: 0 0 64px;
+      border: 1px solid rgba(250, 204, 21, 0.35);
+      transition: box-shadow .3s, border-color .3s;
+    }
+    .mood-photo.great {
+      border-color: rgba(250, 204, 21, 0.75);
+      box-shadow: 0 0 14px rgba(250, 204, 21, 0.35);
+    }
+    .mood-label { font-size: 13px; font-weight: 700; color: var(--gold); }
 
     /* Пресеты времени */
     .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
@@ -82,6 +163,13 @@
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 999px;
+      cursor: pointer;
+    }
+    .chip.active {
+      background: var(--grad);
+      color: var(--on-grad);
+      border-color: transparent;
+      font-weight: 700;
     }
 
     /* Чекбокс «тест» */
@@ -91,9 +179,8 @@
       gap: 8px;
       margin-bottom: 12px;
       font-size: 13px;
-      color: var(--text);
     }
-    .check-row input { width: 18px; height: 18px; padding: 0; margin: 0; }
+    .check-row input { width: 18px; height: 18px; padding: 0; margin: 0; accent-color: var(--orange); }
     .check-row label { margin: 0; font-size: 13px; color: var(--text); }
 
     /* Список записей */
@@ -103,7 +190,12 @@
       font-size: 13px;
     }
     .log-item:last-child { border-bottom: none; }
-    .log-item.editing { background: rgba(59, 130, 246, 0.08); border-radius: 8px; padding-left: 8px; padding-right: 8px; }
+    .log-item.editing {
+      background: rgba(250, 204, 21, 0.07);
+      border-radius: 8px;
+      padding-left: 8px;
+      padding-right: 8px;
+    }
     .comment { margin-top: 4px; font-size: 13px; white-space: pre-wrap; word-break: break-word; }
     .badge {
       display: inline-block;
@@ -125,6 +217,7 @@
       background: transparent;
       color: var(--text);
       border: 1px solid var(--border);
+      cursor: pointer;
     }
     .btn-small.danger { color: var(--danger); }
 
@@ -133,14 +226,39 @@
   </style>
 </head>
 <body>
+  <div class="card" id="heroCard">
+    <div class="hero">
+      <img src="./d4.jpg" alt="Аватар Дзэницу" class="avatar-img" />
+      <div>
+        <div class="hero-title"><span>Ночная гроза</span></div>
+        <div class="hero-sub">Sleep Tracker</div>
+      </div>
+    </div>
+    <svg class="zigzag" aria-hidden="true" preserveAspectRatio="none">
+      <defs>
+        <pattern id="zz" width="24" height="12" patternUnits="userSpaceOnUse">
+          <path d="M0 10 L6 2 L12 10 L18 2 L24 10" fill="none" stroke="#FACC15" stroke-width="1.5" stroke-linejoin="round" />
+        </pattern>
+      </defs>
+      <rect width="100%" height="12" fill="url(#zz)" />
+    </svg>
+  </div>
+
   <div class="card">
-    <h2>Аналитика сна</h2>
+    <h2>Концентрация сна</h2>
+    <div class="mood-banner">
+      <img id="moodImg" src="./d2.jpg" alt="Состояние Дзэницу" class="mood-photo neutral" />
+      <div>
+        <div class="mood-label" id="moodTitle">Ровный режим</div>
+        <div class="muted" id="moodCaption" style="margin-top: 2px;">Добавь первую запись</div>
+      </div>
+    </div>
     <div class="stats">
-      <div class="stat-box">
+      <div class="stat-box" id="boxDuration">
         <div class="stat-val" id="avgDuration">—</div>
         <div class="stat-lbl">Ср. длительность</div>
       </div>
-      <div class="stat-box">
+      <div class="stat-box" id="boxQuality">
         <div class="stat-val" id="avgQuality">—</div>
         <div class="stat-lbl">Ср. оценка</div>
       </div>
@@ -204,7 +322,7 @@
         <input type="checkbox" id="isTest" />
         <label for="isTest">Тестовая запись (не учитывать в статистике)</label>
       </div>
-      <button type="submit" id="submitBtn">Сохранить запись</button>
+      <button type="submit" class="primary" id="submitBtn">Зафиксировать сон ⚡</button>
       <button type="button" class="secondary" id="cancelEditBtn" style="display:none;">Отменить редактирование</button>
       <div class="status" id="statusMsg"></div>
     </form>
@@ -223,6 +341,10 @@
     if (tg) {
       tg.ready();
       tg.expand();
+      try {
+        tg.setHeaderColor("#141218");
+        tg.setBackgroundColor("#141218");
+      } catch (_) { /* старые версии клиента */ }
     }
 
     const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
@@ -234,9 +356,60 @@
     let allLogs = [];
     let editingId = null;
 
+    // ---------- Картинки Дзэницу (d1.jpg / d2.jpg / d3.jpg) ----------
+    const MOOD_CONFIG = {
+      great: {
+        src: "./d1.jpg",
+        title: "Громовой раскат ⚡",
+        text: "Заряд полный"
+      },
+      neutral: {
+        src: "./d2.jpg",
+        title: "Обычный режим",
+        text: "Ровный режим"
+      },
+      bad: {
+        src: "./d3.jpg",
+        title: "Паника и недосып 😭",
+        text: "Нужно больше сна"
+      }
+    };
+
+    function moodFor(log) {
+      if (!log) return "neutral";
+      const q = log.quality != null ? Number(log.quality) : null;
+      const d = Number(log.duration_hours);
+      const inTarget = d >= 7.5 && d <= 8.5;
+      if (q != null && q <= 2) return "bad";
+      if (q != null && q >= 5) return "great";
+      if (q === 4 && inTarget) return "great";
+      if (d < 6) return "bad";
+      return "neutral";
+    }
+
+    function renderMascot(logs) {
+      const real = logs.filter((r) => !r.is_test);
+      const last = real[0];
+      const mood = moodFor(last);
+      const cfg = MOOD_CONFIG[mood];
+      const img = el("moodImg");
+      img.src = cfg.src;
+      img.className = `mood-photo ${mood}`;
+      el("moodTitle").textContent = cfg.title;
+      el("moodCaption").textContent = last
+        ? `${cfg.text} · последний сон ${last.duration_hours} ч${last.quality != null ? `, ${last.quality}/5` : ""}`
+        : "Добавь первую запись";
+    }
+
+    function flashCard(id) {
+      const node = el(id);
+      node.classList.remove("flash");
+      void node.offsetWidth; // перезапуск анимации
+      node.classList.add("flash");
+    }
+
     // ---------- Утилиты ----------
     function todayLocal() {
-      // Локальная дата (toISOString даёт UTC и около полуночи "съезжает" на вчера)
       const d = new Date();
       const y = d.getFullYear();
       const m = String(d.getMonth() + 1).padStart(2, "0");
@@ -285,6 +458,15 @@
     }
 
     // ---------- Форма ----------
+    function syncChips() {
+      document.querySelectorAll(".chips").forEach((group) => {
+        const value = el(group.dataset.target).value;
+        group.querySelectorAll(".chip").forEach((chip) => {
+          chip.classList.toggle("active", chip.dataset.time === value);
+        });
+      });
+    }
+
     function resetForm() {
       editingId = null;
       sleepDateInput.value = todayLocal();
@@ -295,8 +477,9 @@
       el("comment").value = "";
       el("isTest").checked = false;
       el("formTitle").textContent = "Новая запись";
-      el("submitBtn").textContent = "Сохранить запись";
+      el("submitBtn").textContent = "Зафиксировать сон ⚡";
       el("cancelEditBtn").style.display = "none";
+      syncChips();
       renderLogs(allLogs);
     }
 
@@ -314,10 +497,11 @@
       el("isTest").checked = Boolean(row.is_test);
 
       el("formTitle").textContent = "Редактирование записи";
-      el("submitBtn").textContent = "Сохранить изменения";
+      el("submitBtn").textContent = "Сохранить изменения ⚡";
       el("cancelEditBtn").style.display = "block";
       statusEl.textContent = "";
 
+      syncChips();
       renderLogs(allLogs);
       el("formCard").scrollIntoView({ behavior: "smooth", block: "start" });
     }
@@ -340,12 +524,14 @@
 
     // ---------- Аналитика ----------
     function renderAnalytics(logs) {
-      // Тестовые записи в статистику не попадают
       const real = logs.filter((r) => !r.is_test);
       const testCount = logs.length - real.length;
       el("testNote").textContent = testCount
         ? `Тестовых записей исключено из статистики: ${testCount}`
         : "";
+
+      el("boxDuration").classList.remove("glow");
+      el("boxQuality").classList.remove("glow");
 
       if (!real.length) {
         el("avgDuration").textContent = "—";
@@ -370,6 +556,9 @@
       el("avgDuration").textContent = `${avgDur.toFixed(1)} ч`;
       el("avgQuality").textContent = avgQual ? `${avgQual.toFixed(1)}/5` : "—";
       el("wakeSpread").textContent = `${spreadMins} мин (${formatMinutesToTime(minWake)}–${formatMinutesToTime(maxWake)})`;
+
+      if (avgDur >= 7.5 && avgDur <= 8.5) el("boxDuration").classList.add("glow");
+      if (avgQual != null && avgQual >= 4.5) el("boxQuality").classList.add("glow");
 
       const tagMap = {};
       for (const row of real) {
@@ -431,21 +620,23 @@
         return;
       }
       allLogs = data || [];
+      renderMascot(allLogs);
       renderAnalytics(allLogs);
       renderLogs(allLogs);
     }
 
     // ---------- События ----------
-    // Пресеты времени
     document.querySelectorAll(".chips").forEach((group) => {
       group.addEventListener("click", (e) => {
         const btn = e.target.closest(".chip");
         if (!btn) return;
         el(group.dataset.target).value = btn.dataset.time;
+        syncChips();
       });
     });
+    el("bedtime").addEventListener("input", syncChips);
+    el("wakeup").addEventListener("input", syncChips);
 
-    // Изменить / удалить (делегирование по списку)
     el("logsList").addEventListener("click", (e) => {
       const btn = e.target.closest("button[data-action]");
       if (!btn) return;
@@ -493,6 +684,10 @@
       statusEl.textContent = wasEditing
         ? `Изменения сохранены (${duration_hours} ч)`
         : `Сохранено (${duration_hours} ч)`;
+      flashCard("formCard");
+      if (tg?.HapticFeedback) {
+        try { tg.HapticFeedback.notificationOccurred("success"); } catch (_) {}
+      }
       await loadLogs();
     });
 
