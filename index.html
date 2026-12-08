@@ -104,7 +104,7 @@
           <input type="time" id="bedtime" value="23:30" required />
         </div>
         <div>
-          <label for="wakeup">Подйом</label>
+          <label for="wakeup">Подьем</label>
           <input type="time" id="wakeup" value="07:30" required />
         </div>
       </div>
@@ -216,7 +216,7 @@
     function renderLogs(logs) {
       const container = document.getElementById("logsList");
       if (!logs.length) {
-        container.textContent = "Записей пока нет :(";
+        container.textContent = "Записей пока нет =(";
         return;
       }
       container.innerHTML = logs.slice(0, 10).map(r => {
