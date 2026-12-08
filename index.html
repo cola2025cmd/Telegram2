@@ -73,65 +73,65 @@
 </head>
 <body>
   <div class="card">
-    <h2>Аналітика сну</h2>
+    <h2>Аналитика сна</h2>
     <div class="stats">
       <div class="stat-box">
         <div class="stat-val" id="avgDuration">—</div>
-        <div class="stat-lbl">Сер. тривалість</div>
+        <div class="stat-lbl">Ср. длительность</div>
       </div>
       <div class="stat-box">
         <div class="stat-val" id="avgQuality">—</div>
-        <div class="stat-lbl">Сер. оцінка</div>
+        <div class="stat-lbl">Ср. оценка</div>
       </div>
       <div class="stat-box">
         <div class="stat-val" id="wakeSpread">—</div>
-        <div class="stat-lbl">Розкид підйому</div>
+        <div class="stat-lbl">Расскид подьемов</div>
       </div>
     </div>
     <div id="tagAnalytics" class="muted" style="margin-top: 10px;"></div>
   </div>
 
   <div class="card">
-    <h2>Новий запис</h2>
+    <h2>Новая запись</h2>
     <form id="sleepForm">
       <div class="field">
-        <label for="sleepDate">Дата пробудження</label>
+        <label for="sleepDate">Дата пробуждения</label>
         <input type="date" id="sleepDate" required />
       </div>
       <div class="grid-2 field">
         <div>
-          <label for="bedtime">Відбій</label>
+          <label for="bedtime">Отбой</label>
           <input type="time" id="bedtime" value="23:30" required />
         </div>
         <div>
-          <label for="wakeup">Підйом</label>
+          <label for="wakeup">Подйом</label>
           <input type="time" id="wakeup" value="07:30" required />
         </div>
       </div>
       <div class="grid-2 field">
         <div>
-          <label for="quality">Оцінка (1–5)</label>
+          <label for="quality">Оценка (1–5)</label>
           <select id="quality">
-            <option value="5">5 — відмінно</option>
-            <option value="4" selected>4 — добре</option>
+            <option value="5">5 — отлично</option>
+            <option value="4" selected>4 — хорошо</option>
             <option value="3">3 — нормально</option>
-            <option value="2">2 — важко</option>
-            <option value="1">1 — дуже погано</option>
+            <option value="2">2 — тяжело</option>
+            <option value="1">1 — очень плохо</option>
           </select>
         </div>
         <div>
-          <label for="tags">Теги (через кому)</label>
+          <label for="tags">Теги (через запятую)</label>
           <input type="text" id="tags" placeholder="екран, біг, кава" />
         </div>
       </div>
-      <button type="submit">Зберегти запис</button>
+      <button type="submit">Сохранить запись</button>
       <div class="status" id="statusMsg"></div>
     </form>
   </div>
 
   <div class="card">
-    <h3>Останні записи</h3>
-    <div id="logsList" class="muted">Завантаження...</div>
+    <h3>Последние записи</h3>
+    <div id="logsList" class="muted">Загрузка...</div>
   </div>
 
   <script>
@@ -173,7 +173,7 @@
         document.getElementById("avgDuration").textContent = "—";
         document.getElementById("avgQuality").textContent = "—";
         document.getElementById("wakeSpread").textContent = "—";
-        document.getElementById("tagAnalytics").textContent = "Додай перший запис, щоб побачити аналітику.";
+        document.getElementById("tagAnalytics").textContent = "Добавь первую запись, чтобы увидеть аналитику";
         return;
       }
 
@@ -189,7 +189,7 @@
       const maxWake = Math.max(...wakeMins);
       const spreadMins = maxWake - minWake;
 
-      document.getElementById("avgDuration").textContent = `${avgDur.toFixed(1)} год`;
+      document.getElementById("avgDuration").textContent = `${avgDur.toFixed(1)} часов`;
       document.getElementById("avgQuality").textContent = avgQual ? `${avgQual.toFixed(1)}/5` : "—";
       document.getElementById("wakeSpread").textContent = `${spreadMins} хв (${formatMinutesToTime(minWake)}–${formatMinutesToTime(maxWake)})`;
 
@@ -209,22 +209,22 @@
         ([tag, info]) => `${tag}: ${(info.sum / info.count).toFixed(1)} (${info.count})`
       );
       document.getElementById("tagAnalytics").textContent = tagParts.length
-        ? `Сер. оцінка за тегами: ${tagParts.join(" · ")}`
-        : "Додай теги до записів, щоб бачити їхній вплив на оцінку сну.";
+        ? `Ср. оценка за тегами: ${tagParts.join(" · ")}`
+        : "Добавь теги к записям, чтобы увидеть их влияние на оценку сна";
     }
 
     function renderLogs(logs) {
       const container = document.getElementById("logsList");
       if (!logs.length) {
-        container.textContent = "Записів поки немає.";
+        container.textContent = "Записей пока нет :(";
         return;
       }
       container.innerHTML = logs.slice(0, 10).map(r => {
         const tagsText = Array.isArray(r.tags) && r.tags.length ? ` · [${r.tags.join(", ")}]` : "";
         return `
           <div class="log-item">
-            <div><strong>${r.sleep_date}</strong> — ${r.duration_hours} год (${r.bedtime} → ${r.wakeup})</div>
-            <div class="muted">Оцінка: ${r.quality ?? "—"}/5${tagsText}</div>
+            <div><strong>${r.sleep_date}</strong> — ${r.duration_hours} часов (${r.bedtime} → ${r.wakeup})</div>
+            <div class="muted">Оценка: ${r.quality ?? "—"}/5${tagsText}</div>
           </div>
         `;
       }).join("");
@@ -238,7 +238,7 @@
         .order("id", { ascending: false });
 
       if (error) {
-        document.getElementById("logsList").textContent = `Помилка завантаження: ${error.message}`;
+        document.getElementById("logsList").textContent = `Ошибка загрузки: ${error.message}`;
         return;
       }
       renderAnalytics(data || []);
@@ -248,7 +248,7 @@
     document.getElementById("sleepForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const statusEl = document.getElementById("statusMsg");
-      statusEl.textContent = "Збереження...";
+      statusEl.textContent = "Сохранение...";
 
       const sleep_date = sleepDateInput.value;
       const bedtime = document.getElementById("bedtime").value;
@@ -270,7 +270,7 @@
       }
 
       document.getElementById("tags").value = "";
-      statusEl.textContent = `Збережено (${duration_hours} год)`;
+      statusEl.textContent = `Сохранено (${duration_hours} часов)`;
       await loadLogs();
     });
 
