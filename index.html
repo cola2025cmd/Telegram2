@@ -15,6 +15,7 @@
       --accent: var(--tg-theme-button-color, #3b82f6);
       --accent-text: var(--tg-theme-button-text-color, #ffffff);
       --border: rgba(148, 163, 184, 0.18);
+      --danger: #ef4444;
     }
     * { box-sizing: border-box; }
     body {
@@ -44,7 +45,7 @@
     .stat-val { font-size: 18px; font-weight: 700; }
     .stat-lbl { font-size: 11px; color: var(--hint); margin-top: 2px; }
     label { display: block; font-size: 12px; color: var(--hint); margin-bottom: 4px; }
-    input, select, button {
+    input, select, textarea, button {
       width: 100%;
       padding: 9px 10px;
       border-radius: 10px;
@@ -52,7 +53,9 @@
       background: var(--bg);
       color: var(--text);
       font-size: 14px;
+      font-family: inherit;
     }
+    textarea { resize: vertical; min-height: 60px; }
     .field { margin-bottom: 10px; }
     button {
       background: var(--accent);
@@ -61,12 +64,70 @@
       font-weight: 600;
       cursor: pointer;
     }
+    button.secondary {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--border);
+      margin-top: 8px;
+    }
+
+    /* Пресеты времени */
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .chip {
+      width: auto;
+      padding: 5px 9px;
+      font-size: 12px;
+      font-weight: 500;
+      background: rgba(255,255,255,0.05);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+    }
+
+    /* Чекбокс «тест» */
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+      font-size: 13px;
+      color: var(--text);
+    }
+    .check-row input { width: 18px; height: 18px; padding: 0; margin: 0; }
+    .check-row label { margin: 0; font-size: 13px; color: var(--text); }
+
+    /* Список записей */
     .log-item {
       padding: 10px 0;
       border-bottom: 1px solid var(--border);
       font-size: 13px;
     }
     .log-item:last-child { border-bottom: none; }
+    .log-item.editing { background: rgba(59, 130, 246, 0.08); border-radius: 8px; padding-left: 8px; padding-right: 8px; }
+    .comment { margin-top: 4px; font-size: 13px; white-space: pre-wrap; word-break: break-word; }
+    .badge {
+      display: inline-block;
+      margin-left: 6px;
+      padding: 1px 7px;
+      font-size: 10px;
+      font-weight: 600;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      color: var(--hint);
+      vertical-align: middle;
+    }
+    .actions { display: flex; gap: 8px; margin-top: 8px; }
+    .btn-small {
+      width: auto;
+      padding: 5px 12px;
+      font-size: 12px;
+      font-weight: 500;
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-small.danger { color: var(--danger); }
+
     .muted { color: var(--hint); font-size: 12px; }
     .status { font-size: 12px; color: var(--hint); margin-top: 8px; min-height: 16px; }
   </style>
@@ -85,14 +146,15 @@
       </div>
       <div class="stat-box">
         <div class="stat-val" id="wakeSpread">—</div>
-        <div class="stat-lbl">Расскид подьемов</div>
+        <div class="stat-lbl">Разброс подъёмов</div>
       </div>
     </div>
     <div id="tagAnalytics" class="muted" style="margin-top: 10px;"></div>
+    <div id="testNote" class="muted" style="margin-top: 6px;"></div>
   </div>
 
-  <div class="card">
-    <h2>Новая запись</h2>
+  <div class="card" id="formCard">
+    <h2 id="formTitle">Новая запись</h2>
     <form id="sleepForm">
       <div class="field">
         <label for="sleepDate">Дата пробуждения</label>
@@ -102,10 +164,20 @@
         <div>
           <label for="bedtime">Отбой</label>
           <input type="time" id="bedtime" value="23:30" required />
+          <div class="chips" data-target="bedtime">
+            <button type="button" class="chip" data-time="23:00">23:00</button>
+            <button type="button" class="chip" data-time="23:30">23:30</button>
+            <button type="button" class="chip" data-time="00:00">00:00</button>
+          </div>
         </div>
         <div>
-          <label for="wakeup">Подьем</label>
+          <label for="wakeup">Подъём</label>
           <input type="time" id="wakeup" value="07:30" required />
+          <div class="chips" data-target="wakeup">
+            <button type="button" class="chip" data-time="06:30">06:30</button>
+            <button type="button" class="chip" data-time="07:00">07:00</button>
+            <button type="button" class="chip" data-time="07:30">07:30</button>
+          </div>
         </div>
       </div>
       <div class="grid-2 field">
@@ -124,7 +196,16 @@
           <input type="text" id="tags" placeholder="экран, пробежка, кофе..." />
         </div>
       </div>
-      <button type="submit">Сохранить запись</button>
+      <div class="field">
+        <label for="comment">Комментарий</label>
+        <textarea id="comment" rows="2" placeholder="Что запомнилось, почему плохо заснул..."></textarea>
+      </div>
+      <div class="check-row">
+        <input type="checkbox" id="isTest" />
+        <label for="isTest">Тестовая запись (не учитывать в статистике)</label>
+      </div>
+      <button type="submit" id="submitBtn">Сохранить запись</button>
+      <button type="button" class="secondary" id="cancelEditBtn" style="display:none;">Отменить редактирование</button>
       <div class="status" id="statusMsg"></div>
     </form>
   </div>
@@ -146,8 +227,31 @@
 
     const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-    const sleepDateInput = document.getElementById("sleepDate");
-    sleepDateInput.value = new Date().toISOString().slice(0, 10);
+    const el = (id) => document.getElementById(id);
+    const sleepDateInput = el("sleepDate");
+    const statusEl = el("statusMsg");
+
+    let allLogs = [];
+    let editingId = null;
+
+    // ---------- Утилиты ----------
+    function todayLocal() {
+      // Локальная дата (toISOString даёт UTC и около полуночи "съезжает" на вчера)
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
 
     function timeToMinutes(hhmm) {
       const [h, m] = hhmm.split(":").map(Number);
@@ -168,36 +272,110 @@
       return `${h}:${m}`;
     }
 
+    function confirmAction(message) {
+      return new Promise((resolve) => {
+        if (tg && typeof tg.showConfirm === "function") {
+          try {
+            tg.showConfirm(message, (ok) => resolve(Boolean(ok)));
+            return;
+          } catch (_) { /* падаем на обычный confirm */ }
+        }
+        resolve(window.confirm(message));
+      });
+    }
+
+    // ---------- Форма ----------
+    function resetForm() {
+      editingId = null;
+      sleepDateInput.value = todayLocal();
+      el("bedtime").value = "23:30";
+      el("wakeup").value = "07:30";
+      el("quality").value = "4";
+      el("tags").value = "";
+      el("comment").value = "";
+      el("isTest").checked = false;
+      el("formTitle").textContent = "Новая запись";
+      el("submitBtn").textContent = "Сохранить запись";
+      el("cancelEditBtn").style.display = "none";
+      renderLogs(allLogs);
+    }
+
+    function startEdit(id) {
+      const row = allLogs.find((r) => String(r.id) === String(id));
+      if (!row) return;
+      editingId = row.id;
+
+      sleepDateInput.value = row.sleep_date;
+      el("bedtime").value = row.bedtime;
+      el("wakeup").value = row.wakeup;
+      el("quality").value = row.quality != null ? String(row.quality) : "4";
+      el("tags").value = Array.isArray(row.tags) ? row.tags.join(", ") : "";
+      el("comment").value = row.comment || "";
+      el("isTest").checked = Boolean(row.is_test);
+
+      el("formTitle").textContent = "Редактирование записи";
+      el("submitBtn").textContent = "Сохранить изменения";
+      el("cancelEditBtn").style.display = "block";
+      statusEl.textContent = "";
+
+      renderLogs(allLogs);
+      el("formCard").scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    async function deleteLog(id) {
+      const row = allLogs.find((r) => String(r.id) === String(id));
+      if (!row) return;
+      const ok = await confirmAction(`Удалить запись за ${row.sleep_date}?`);
+      if (!ok) return;
+
+      const { error } = await db.from("sleep_logs").delete().eq("id", row.id);
+      if (error) {
+        statusEl.textContent = `Ошибка удаления: ${error.message}`;
+        return;
+      }
+      if (String(editingId) === String(row.id)) resetForm();
+      statusEl.textContent = "Запись удалена";
+      await loadLogs();
+    }
+
+    // ---------- Аналитика ----------
     function renderAnalytics(logs) {
-      if (!logs.length) {
-        document.getElementById("avgDuration").textContent = "—";
-        document.getElementById("avgQuality").textContent = "—";
-        document.getElementById("wakeSpread").textContent = "—";
-        document.getElementById("tagAnalytics").textContent = "Добавь первую запись, чтобы увидеть аналитику";
+      // Тестовые записи в статистику не попадают
+      const real = logs.filter((r) => !r.is_test);
+      const testCount = logs.length - real.length;
+      el("testNote").textContent = testCount
+        ? `Тестовых записей исключено из статистики: ${testCount}`
+        : "";
+
+      if (!real.length) {
+        el("avgDuration").textContent = "—";
+        el("avgQuality").textContent = "—";
+        el("wakeSpread").textContent = "—";
+        el("tagAnalytics").textContent = "Добавь первую запись, чтобы увидеть аналитику";
         return;
       }
 
-      const recent = logs.slice(0, 7);
+      const recent = real.slice(0, 7);
       const avgDur = recent.reduce((acc, r) => acc + Number(r.duration_hours), 0) / recent.length;
-      const rated = recent.filter(r => r.quality != null);
+      const rated = recent.filter((r) => r.quality != null);
       const avgQual = rated.length
         ? rated.reduce((acc, r) => acc + Number(r.quality), 0) / rated.length
         : null;
 
-      const wakeMins = recent.map(r => timeToMinutes(r.wakeup));
+      const wakeMins = recent.map((r) => timeToMinutes(r.wakeup));
       const minWake = Math.min(...wakeMins);
       const maxWake = Math.max(...wakeMins);
       const spreadMins = maxWake - minWake;
 
-      document.getElementById("avgDuration").textContent = `${avgDur.toFixed(1)} часов`;
-      document.getElementById("avgQuality").textContent = avgQual ? `${avgQual.toFixed(1)}/5` : "—";
-      document.getElementById("wakeSpread").textContent = `${spreadMins} хв (${formatMinutesToTime(minWake)}–${formatMinutesToTime(maxWake)})`;
+      el("avgDuration").textContent = `${avgDur.toFixed(1)} ч`;
+      el("avgQuality").textContent = avgQual ? `${avgQual.toFixed(1)}/5` : "—";
+      el("wakeSpread").textContent = `${spreadMins} мин (${formatMinutesToTime(minWake)}–${formatMinutesToTime(maxWake)})`;
 
       const tagMap = {};
-      for (const row of logs) {
+      for (const row of real) {
         if (!Array.isArray(row.tags) || row.quality == null) continue;
         for (const rawTag of row.tags) {
-          const tag = rawTag.trim().toLowerCase();
+          const tag = String(rawTag).trim().toLowerCase();
           if (!tag) continue;
           if (!tagMap[tag]) tagMap[tag] = { sum: 0, count: 0 };
           tagMap[tag].sum += Number(row.quality);
@@ -208,23 +386,34 @@
       const tagParts = Object.entries(tagMap).map(
         ([tag, info]) => `${tag}: ${(info.sum / info.count).toFixed(1)} (${info.count})`
       );
-      document.getElementById("tagAnalytics").textContent = tagParts.length
-        ? `Ср. оценка за тегами: ${tagParts.join(" · ")}`
+      el("tagAnalytics").textContent = tagParts.length
+        ? `Ср. оценка по тегам: ${tagParts.join(" · ")}`
         : "Добавь теги к записям, чтобы увидеть их влияние на оценку сна";
     }
 
+    // ---------- Список ----------
     function renderLogs(logs) {
-      const container = document.getElementById("logsList");
+      const container = el("logsList");
       if (!logs.length) {
         container.textContent = "Записей пока нет =(";
         return;
       }
-      container.innerHTML = logs.slice(0, 10).map(r => {
-        const tagsText = Array.isArray(r.tags) && r.tags.length ? ` · [${r.tags.join(", ")}]` : "";
+      container.innerHTML = logs.slice(0, 10).map((r) => {
+        const tagsText = Array.isArray(r.tags) && r.tags.length
+          ? ` · [${r.tags.map(escapeHtml).join(", ")}]`
+          : "";
+        const testBadge = r.is_test ? `<span class="badge">тест</span>` : "";
+        const commentHtml = r.comment ? `<div class="comment">${escapeHtml(r.comment)}</div>` : "";
+        const editingCls = String(r.id) === String(editingId) ? " editing" : "";
         return `
-          <div class="log-item">
-            <div><strong>${r.sleep_date}</strong> — ${r.duration_hours} часов (${r.bedtime} → ${r.wakeup})</div>
+          <div class="log-item${editingCls}">
+            <div><strong>${escapeHtml(r.sleep_date)}</strong> — ${escapeHtml(r.duration_hours)} ч (${escapeHtml(r.bedtime)} → ${escapeHtml(r.wakeup)})${testBadge}</div>
             <div class="muted">Оценка: ${r.quality ?? "—"}/5${tagsText}</div>
+            ${commentHtml}
+            <div class="actions">
+              <button type="button" class="btn-small" data-action="edit" data-id="${escapeHtml(r.id)}">Изменить</button>
+              <button type="button" class="btn-small danger" data-action="delete" data-id="${escapeHtml(r.id)}">Удалить</button>
+            </div>
           </div>
         `;
       }).join("");
@@ -238,42 +427,76 @@
         .order("id", { ascending: false });
 
       if (error) {
-        document.getElementById("logsList").textContent = `Ошибка загрузки: ${error.message}`;
+        el("logsList").textContent = `Ошибка загрузки: ${error.message}`;
         return;
       }
-      renderAnalytics(data || []);
-      renderLogs(data || []);
+      allLogs = data || [];
+      renderAnalytics(allLogs);
+      renderLogs(allLogs);
     }
 
-    document.getElementById("sleepForm").addEventListener("submit", async (e) => {
+    // ---------- События ----------
+    // Пресеты времени
+    document.querySelectorAll(".chips").forEach((group) => {
+      group.addEventListener("click", (e) => {
+        const btn = e.target.closest(".chip");
+        if (!btn) return;
+        el(group.dataset.target).value = btn.dataset.time;
+      });
+    });
+
+    // Изменить / удалить (делегирование по списку)
+    el("logsList").addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-action]");
+      if (!btn) return;
+      if (btn.dataset.action === "edit") startEdit(btn.dataset.id);
+      if (btn.dataset.action === "delete") deleteLog(btn.dataset.id);
+    });
+
+    el("cancelEditBtn").addEventListener("click", () => {
+      resetForm();
+      statusEl.textContent = "";
+    });
+
+    el("sleepForm").addEventListener("submit", async (e) => {
       e.preventDefault();
-      const statusEl = document.getElementById("statusMsg");
       statusEl.textContent = "Сохранение...";
 
       const sleep_date = sleepDateInput.value;
-      const bedtime = document.getElementById("bedtime").value;
-      const wakeup = document.getElementById("wakeup").value;
+      const bedtime = el("bedtime").value;
+      const wakeup = el("wakeup").value;
       const duration_hours = calcDurationHours(bedtime, wakeup);
-      const quality = Number(document.getElementById("quality").value);
-      const tags = document.getElementById("tags").value
+      const quality = Number(el("quality").value);
+      const tags = el("tags").value
         .split(",")
-        .map(t => t.trim())
+        .map((t) => t.trim())
         .filter(Boolean);
+      const comment = el("comment").value.trim() || null;
+      const is_test = el("isTest").checked;
 
-      const { error } = await db
-        .from("sleep_logs")
-        .insert([{ sleep_date, bedtime, wakeup, duration_hours, quality, tags }]);
+      const payload = { sleep_date, bedtime, wakeup, duration_hours, quality, tags, comment, is_test };
+
+      let error;
+      if (editingId != null) {
+        ({ error } = await db.from("sleep_logs").update(payload).eq("id", editingId));
+      } else {
+        ({ error } = await db.from("sleep_logs").insert([payload]));
+      }
 
       if (error) {
-        statusEl.textContent = `Помилка: ${error.message}`;
+        statusEl.textContent = `Ошибка: ${error.message}`;
         return;
       }
 
-      document.getElementById("tags").value = "";
-      statusEl.textContent = `Сохранено (${duration_hours} часов)`;
+      const wasEditing = editingId != null;
+      resetForm();
+      statusEl.textContent = wasEditing
+        ? `Изменения сохранены (${duration_hours} ч)`
+        : `Сохранено (${duration_hours} ч)`;
       await loadLogs();
     });
 
+    resetForm();
     loadLogs();
   </script>
 </body>
